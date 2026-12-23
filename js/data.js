@@ -43,7 +43,7 @@ const byChar = Object.fromEntries(HURUF.map(x => [x.h, x]));
 const MIRIP = {
   hamzah: ['ain', 'hah'], ain: ['ghain', 'hamzah'], ghain: ['ain', 'kha'], kha: ['ha', 'jim', 'ghain'],
   ha: ['kha', 'jim', 'hah'], hah: ['ha', 'mim'], jim: ['ha', 'kha'], zai: ['ra', 'dzal'], ra: ['zai', 'wau', 'dal'],
-  lam: ['kaf', 'nun'], fa: ['qaf', 'ghain'], ba: ['nun', 'ta', 'ya'], nun: ['ba', 'ta'], mim: ['hah', 'wau'],
+  lam: ['kaf', 'nun'], fa: ['qaf', 'ghain'], ba: ['nun', 'ta', 'ya'], nun: ['ba', 'ta', 'ya'], mim: ['hah', 'wau'],
   wau: ['ra', 'fa'], ya: ['ba', 'nun'], ta: ['ba', 'tsa', 'nun'], tsa: ['ta', 'sin', 'syin'], dal: ['dzal', 'ra'],
   dzal: ['dal', 'zai'], sin: ['syin', 'shad'], syin: ['sin', 'tsa'], shad: ['dhad', 'sin'], dhad: ['shad', 'zha'],
   tha: ['zha', 'ta'], zha: ['tha', 'dhad'], qaf: ['fa', 'kaf'], kaf: ['lam', 'qaf'],
@@ -102,69 +102,8 @@ const hasil = k => {
 };
 const fpb = (a, b) => b ? fpb(b, a % b) : a;
 const kpk = (a, b) => a * b / fpb(a, b);
-const kali = (as, bs) => as.flatMap(a => bs.map(b => F(Math.min(a, b), 'x', Math.max(a, b)))).filter((v, i, r) => r.indexOf(v) === i);
 
-const MTK = {
-  tambah: {
-    nama: 'Tambah & Kurang', units: [
-      { id: 't1', judul: 'Teman Sepuluh', jurus: 'Dua angka yang berteman, jumlahnya selalu sepuluh.', gambar: 'sepuluh', soal: range(1, 9).map(a => F(a, '+', 10 - a)) },
-      { id: 't2', judul: 'Angka Kembar', jurus: 'Kembar itu dobel. Kalau beda satu, dobel lalu tambah satu.', gambar: 'titik', soal: range(2, 9).map(a => F(a, '+', a)).concat(range(3, 8).map(a => F(a, '+', a + 1))) },
-      { id: 't3', judul: 'Jembatan Sepuluh', jurus: 'Isi dulu sampai sepuluh, lalu tambah sisanya.', gambar: 'sepuluh', soal: [[8, 3], [8, 4], [8, 5], [9, 2], [9, 3], [9, 4], [9, 5], [9, 6], [9, 7], [8, 6], [7, 4], [7, 5]].map(([a, b]) => F(a, '+', b)) },
-      { id: 't4', judul: 'Kurang: Mundur', jurus: 'Kurang artinya mundur beberapa langkah.', gambar: 'garis', soal: [[7, 2], [8, 3], [9, 2], [10, 3], [6, 2], [9, 4], [10, 4], [8, 2], [11, 2], [12, 3]].map(([a, b]) => F(a, '-', b)) },
-      { id: 't5', judul: 'Kurang: Lewat Sepuluh', jurus: 'Mundur dulu ke sepuluh, lalu mundur sisanya.', gambar: 'garis', soal: [[13, 5], [12, 4], [14, 6], [15, 7], [11, 4], [13, 7], [16, 8], [17, 9], [15, 9], [14, 8], [18, 9], [12, 7]].map(([a, b]) => F(a, '-', b)) },
-    ],
-  },
-  kali: {
-    nama: 'Perkalian', units: [
-      { id: 'k1', judul: 'Kali 1, 2, 10', jurus: 'Kali dua itu dobel. Kali sepuluh, tempel nol.', gambar: 'kotak', soal: kali([1, 2, 10], range(1, 10)) },
-      { id: 'k2', judul: 'Kali 5 dan 9', jurus: 'Kali lima itu setengah dari kali sepuluh. Kali sembilan: kali sepuluh, lalu kurangi satu kelompok.', gambar: 'kotak', soal: kali([5, 9], range(3, 9)) },
-      { id: 'k3', judul: 'Kali 3 dan 4', jurus: 'Kali tiga: dobel, tambah satu lagi. Kali empat: dobel, lalu dobel lagi.', gambar: 'kotak', soal: kali([3, 4], [3, 4, 6, 7, 8]) },
-      { id: 'k4', judul: 'Yang Bandel', jurus: 'Pecah jadi kali lima, lalu tambah sisanya.', gambar: 'kotak', soal: kali([6, 7, 8], [6, 7, 8]) },
-    ],
-  },
-  bagi: {
-    nama: 'Pembagian, KPK, FPB', units: [
-      { id: 'b1', judul: 'Bagi 2, 5, 10', jurus: 'Bagi itu kebalikan dari kali. Tanya: berapa kali?', gambar: 'keluarga', soal: [2, 5, 10].flatMap(b => range(2, 9).map(q => F(b * q, ':', b))) },
-      { id: 'b2', judul: 'Bagi 3, 4, 6', jurus: 'Cari keluarganya di perkalian.', gambar: 'keluarga', soal: [3, 4, 6].flatMap(b => range(3, 9).map(q => F(b * q, ':', b))) },
-      { id: 'b3', judul: 'Bagi 7, 8, 9', jurus: 'Cari keluarganya di perkalian.', gambar: 'keluarga', soal: [7, 8, 9].flatMap(b => range(3, 9).map(q => F(b * q, ':', b))) },
-      { id: 'b4', judul: 'Bagi Bersusun', jurus: 'Bagi, kali, kurang, turunkan. Ulangi sampai habis.', tipe: 'susun', soal: [[84, 4], [96, 3], [72, 6], [91, 7], [85, 5], [136, 4], [152, 8], [147, 7], [252, 6], [345, 5], [612, 3], [824, 8]].map(([a, b]) => `s${a}:${b}`) },
-      { id: 'b5', judul: 'KPK', jurus: 'KPK: kelipatan pertama yang sama.', tipe: 'kpk', soal: [[2, 3], [4, 6], [3, 5], [6, 8], [4, 10], [6, 9], [8, 12], [5, 6], [9, 12], [10, 15]].map(([a, b]) => `kpk${a},${b}`) },
-      { id: 'b6', judul: 'FPB', jurus: 'FPB: angka terbesar yang bisa membagi dua-duanya.', tipe: 'fpb', soal: [[6, 9], [8, 12], [10, 15], [12, 18], [14, 21], [16, 24], [20, 30], [18, 27], [24, 36], [15, 25]].map(([a, b]) => `fpb${a},${b}`) },
-    ],
-  },
-};
-const jawab = k => {
-  let m;
-  if ((m = /^s(\d+):(\d+)$/.exec(k))) return m[1] / m[2];
-  if ((m = /^kpk(\d+),(\d+)$/.exec(k))) return kpk(+m[1], +m[2]);
-  if ((m = /^fpb(\d+),(\d+)$/.exec(k))) return fpb(+m[1], +m[2]);
-  return hasil(k);
-};
-/* petunjuk khusus tiap soal */
-const petunjuk = k => {
-  let m;
-  if ((m = /^kpk(\d+),(\d+)$/.exec(k))) { const [a, b] = [+m[1], +m[2]], n = kpk(a, b); const l = x => range(1, n / x).map(i => i * x).join(', '); return `Kelipatan ${a}: ${l(a)}\nKelipatan ${b}: ${l(b)}`; }
-  if ((m = /^fpb(\d+),(\d+)$/.exec(k))) { const f = x => range(1, x).filter(i => x % i === 0).join(', '); return `Pembagi ${m[1]}: ${f(+m[1])}\nPembagi ${m[2]}: ${f(+m[2])}`; }
-  m = /^(\d+)([+\-x:])(\d+)$/.exec(k); if (!m) return '';
-  const a = +m[1], b = +m[3], r = hasil(k);
-  if (m[2] === '+') {
-    if (r === 10) return `${a} butuh ${b} lagi supaya jadi 10.`;
-    if (a === b) return `Dobel ${a} jadi ${r}.`;
-    if (b === a + 1) return `Dobel ${a} jadi ${2 * a}, tambah 1 jadi ${r}.`;
-    return `${a} tambah ${10 - a} jadi 10. Sisanya ${b - (10 - a)}. Jadi ${r}.`;
-  }
-  if (m[2] === '-') return a > 10 && r < 10 ? `${a} mundur ${a - 10} jadi 10. Mundur ${b - (a - 10)} lagi jadi ${r}.` : `Dari ${a}, mundur ${b} langkah. Sampai di ${r}.`;
-  if (m[2] === ':') return `${b} kali berapa jadi ${a}? ${b} × ${r} = ${a}.`;
-  const [s, g] = [Math.min(a, b), Math.max(a, b)];
-  if (s === 1) return `Satu kelompok isi ${g}. Tetap ${g}.`;
-  if (g === 10) return `${s}, tempel nol. Jadi ${r}.`;
-  if (s === 2) return `Dobel ${g} jadi ${r}.`;
-  if (g === 9) return `${s} × 10 = ${s * 10}. Kurangi ${s} jadi ${r}.`;
-  if (g === 5 || s === 5) { const o = g === 5 ? s : g; return `${o} × 10 = ${o * 10}. Setengahnya ${r}.`; }
-  if (s === 3) return `Dobel ${g} jadi ${2 * g}. Tambah ${g} jadi ${r}.`;
-  if (s === 4) return `Dobel ${g} jadi ${2 * g}. Dobel lagi jadi ${r}.`;
-  return `5 × ${g} = ${5 * g}. Tambah ${s - 5} × ${g} = ${(s - 5) * g}. Jadi ${r}.`;
-};
+const MTK = { tambah: { nama: 'Tambah & Kurang', units: [] }, kali: { nama: 'Perkalian', units: [] }, bagi: { nama: '', units: [] } };   // isinya di jurus.js
 /* langkah porogapit: tiap langkah {cur, q, kurang, sisa} */
 const susun = (a, b) => {
   const out = []; let cur = 0, mulai = false;
@@ -179,15 +118,14 @@ const UCAP = {
   dengarPilih: 'Dengarkan, lalu pilih hurufnya.', samaMana: 'Cari huruf yang sama. Bentuknya bisa berbeda.', kenalan: 'Kenalan dengan huruf baru.',
   tulis: 'Ikuti hurufnya dengan jarimu. Mulai dari titik.', titikin: 'Sekarang sentuh titiknya.', bacaDulu: 'Coba baca dulu. Lalu tekan tiap huruf untuk mendengar.',
   pilihTanda: 'Dengarkan, lalu pilih yang bunyinya sama.', bareng: 'Baca keras-keras ke Kakak, Ayah, atau Ibu.', bacaKata: 'Dengarkan, lalu pilih bacaannya.',
-  mintaBaca: 'Minta Kakak, Ayah, atau Ibu membacakan huruf ini. Lalu tirukan.', bacaPelan: 'Coba baca pelan-pelan.', ketik: 'Ketik jawabannya.', jurusBaru: 'Ini jurus barunya.', berapa: 'Berapa?', benar1: 'Benar!', benar2: 'Bagus!', benar3: 'Tepat sekali!', benar4: 'Kamu bisa!',
-  coba: 'Belum pas. Lihat bedanya, lalu coba lagi.', cobaHitung: 'Belum pas. Lihat gambarnya, lalu coba lagi.', nanti: 'Tidak apa-apa. Nanti kita ulang lagi.',
+  mintaBaca: 'Minta Kakak, Ayah, atau Ibu membacakan huruf ini. Lalu tirukan.', bacaPelan: 'Coba baca pelan-pelan.', ketik: 'Ketik jawabannya.', pakaiJurus: 'Belum pas. Ayo pakai jurusnya, selangkah demi selangkah.', jurusApa: 'Soal ini pakai jurus apa?', pasangkan: 'Cari pasangannya.', pancing: 'Tangkap ikan yang benar!', cariH: 'Cari hurufnya.', bacaH: 'Huruf ini dibaca apa?', pasangTitik: 'Titiknya hilang. Pasang lagi, ya.', rangkai: 'Kata ini dari huruf apa saja? Ketuk dari kanan.', bacaanApa: 'Kata ini dibaca apa?', petaKali: 'Lihat, kotak hijau sudah beres!', bandel: 'Makhluk bandel datang! Ayo jinakkan.', jinak: 'Makhluknya sudah jinak!', kantin: 'Ayo belanja di kantin Pipo!', chipKpk: 'Ketuk angka pertama yang ada di dua baris.', chipFpb: 'Ketuk angka terbesar yang ada di dua baris.', primaQ: 'Ini bilangan prima atau bukan?', surah: 'Baca pelan-pelan, bersama guru atau keluarga.', jurusBaru: 'Ini jurus barunya.', berapa: 'Berapa?', benar1: 'Benar!', benar2: 'Bagus!', benar3: 'Tepat sekali!', benar4: 'Kamu bisa!',
+  coba: 'Belum pas. Lihat bedanya, lalu coba lagi.', cobaHitung: 'Belum pas. Coba lagi, ya.', nanti: 'Tidak apa-apa. Nanti kita ulang lagi.',
   selesai: 'Selesai! Pilih satu hadiah untuk pulaumu.', cukup: 'Cukup untuk hari ini. Sampai besok!', taruh: 'Wah, pulaumu makin ramai!',
   kasrahBaru: 'Garis di bawah namanya kasrah. Bunyinya i.', dhammahBaru: 'Seperti wau kecil di atas, namanya dhammah. Bunyinya u.',
   bagiBerapa: 'Dibagi, dapat berapa?', kpk: 'Cari KPK-nya.', fpb: 'Cari FPB-nya.', kaliW: 'kali', tambahW: 'tambah', kurangW: 'kurang', bagiW: 'dibagi',
 };
 HURUF.forEach(h => { UCAP['hook_' + h.id] = h.hook; UCAP['titik_' + h.id] = kalimatTitik(h); });
 NGAJI.filter(u => u.ciri).forEach(u => UCAP['ciri_' + u.id] = u.ciri);
-Object.values(MTK).forEach(p => p.units.forEach(u => UCAP['jurus_' + u.id] = u.jurus));
 range(0, 100).forEach(n => UCAP['n' + n] = String(n));
 
-if (typeof module !== 'undefined') module.exports = { HURUF, H, NGAJI, MTK, MIRIP, UCAP, jawab, hasil, petunjuk, susun, kpk, fpb, pecah, bentuk, range, byChar };
+if (typeof module !== 'undefined') module.exports = { HURUF, H, NGAJI, MTK, MIRIP, UCAP, hasil, susun, HAR, ZWJ, FATHA, kpk, fpb, pecah, bentuk, range, byChar };

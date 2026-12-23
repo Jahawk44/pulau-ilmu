@@ -50,10 +50,14 @@ LAYAR.angka = () => {
 };
 LAYAR.jalan = jalur => {
   const D = daftar(jalur), i0 = unitKini(jalur);
-  APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h1>${jalur === 'ngaji' ? 'Pulau Ngaji' : MTK[jalur].nama}</h1></div><div class="jalan"></div>`;
+  APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h1>${jalur === 'ngaji' ? 'Pulau Ngaji' : MTK[jalur].nama}</h1></div><div class="alat"></div><div class="jalan"></div>`;
+  const al = (ic, t, f, id) => { const b = buat('button', '', ic + `<span>${t}</span>`); b.id = id; b.onclick = f; $('.alat').append(b); }, mode = m => () => ke('main', { jalur, mode: m }), nk = jalur === 'ngaji' ? Object.keys(S.item).filter(k => k.startsWith('h_') && kenal(k)).length : soalJalur(jalur).length;
+  al(IKON.lampu, jalur === 'ngaji' ? 'Buku Huruf' : 'Buku Jurus', () => ke('buku', jalur), 'abuku'); if (jalur === 'ngaji') al(IKON.buku, 'Baca Surah', () => ke('surahs'), 'asurah'); else al(svg('0 0 80 64', JAJANAN.donat), 'Kantin', mode('kantin'), 'akantin');
+  al(IKON.ulang, 'Ulangan', nk >= 6 ? mode('campur') : () => pesan('Belajar dulu beberapa, ya.'), 'acampur'); if (jalur !== 'ngaji' && bandel(jalur).length) al(MAKHLUK(false), 'Bandel', mode('bandel'), 'abandel');
   D.forEach((u, i) => {
+    const g = (MTK[jalur]?.grup || { n1: 'Kenal huruf', n14: 'Tanda i dan u', n16: 'Tanda lainnya' })[u.id]; if (g) $('.jalan').append(buat('h2', 'grp', g));
     const b = document.createElement('button'), buka = terbuka(jalur, i), beres = unitSelesai(u); b.className = 'unit' + (i === i0 ? ' kini' : beres ? ' beres' : buka ? '' : ' tutup');
-    b.innerHTML = `<span class="no">${beres ? IKON.ok : buka ? i + 1 : IKON.kunci}</span><span style="flex:1"><b>${u.judul}</b>${u.huruf ? `<span class="ar">${u.huruf.map(h => H[h].h + FATHA).join(' ')}</span>` : u.tanda ? `<span class="ar">${'بنر'.split('').map(x => x + HAR[u.tanda]).join(' ')}</span>` : u.kata ? `<span class="ar">${u.kata[0]}</span>` : ''}</span>${i === i0 ? IKON.lanjut.replace('<svg', '<svg width="28"') : ''}`;
+    b.innerHTML = `<span class="no">${beres ? IKON.ok : buka ? i + 1 : IKON.kunci}</span><span style="flex:1"><b>${u.judul}</b>${u.huruf ? `<span class="ar">${u.huruf.map(h => H[h].h + FATHA).join(' ')}</span>` : u.tanda ? `<span class="ar">${'بنر'.split('').map(x => x + HAR[u.tanda]).join(' ')}</span>` : u.kata ? `<span class="ar">${u.kata[0]}</span>` : `<span class="jk">${u.jurus}</span>`}</span>${i === i0 ? IKON.lanjut.replace('<svg', '<svg width="28"') : ''}`;
     b.onclick = () => buka ? ke('main', { jalur, ui: i }) : pesan('Selesaikan yang sebelumnya dulu, ya.'); $('.jalan').append(b);
   });
   $('#k').onclick = () => history.back(); if (i0 > 3) $$('.unit')[i0].scrollIntoView({ block: 'center' });
@@ -64,17 +68,18 @@ let M = null;                                 // sesi aktif
 LAYAR.main = a => {
   M = { a, L: [], i: -1, benar: 0, ulang: new Set(), mulai: Date.now(), cek: null };
   if (a.cek) { M.cek = { tahap: soalCek(a.cek), t: 0, salah: 0, lulus: -1 }; M.L = [{ t: 'sapa' }, ...M.cek.tahap[0].soal]; }
-  else M.L = a.jalur === 'ngaji' ? sesiNgaji(a.ui) : sesiMtk(a.jalur, a.ui);
+  else M.L = a.buku ? [a.buku] : a.mode === 'campur' ? sesiCampur(a.jalur) : a.mode === 'bandel' ? sesiBandel(a.jalur) : a.mode === 'kantin' ? sesiKantin(a.jalur) : a.jalur === 'ngaji' ? sesiNgaji(a.ui) : sesiMtk(a.jalur, a.ui);
   APP.innerHTML = `<div class="bar">${ikon('tutup', 'Berhenti', 'id="x"')}<div class="maju"></div>${ikon('suara', 'Dengar lagi', 'id="lagi"')}</div><div class="isi"></div><div class="kaki"></div>`;
   $('#x').onclick = () => history.back(); $('#lagi').onclick = () => M.ucap && M.ucap(); lanjut();
 };
 function lanjut() {
   if (!M || kini.nama !== 'main') return; M.i++; Suara.diam(); M.ucap = null;
   if (M.cek && M.i >= M.L.length) return cekBerikut();
-  $('.maju').innerHTML = M.cek ? '' : M.L.map((_, i) => `<i class="${i < M.i ? 'ok' : ''}"></i>`).join('');
+  if (M.a.buku && M.i >= 1) return history.back();
+  $('.maju').innerHTML = M.cek || M.a.buku ? '' : M.L.map((_, i) => `<i class="${i < M.i ? 'ok' : ''}"></i>`).join('');
   if (M.i >= M.L.length) return tamat();
   let s = M.L[M.i];
-  if ((s.t === 'dengar' || s.t === 'tanda') && !Suara.punya(`${s.id}-${s.har}`)) s = s.t === 'dengar' && s.har === 'f' && !s.cek ? { ...s, t: 'sama' } : { cek: s.cek, t: 'bareng', w: H[s.id].h + HAR[s.har], ids: [kHuruf(s.id, s.har)] };
+  if ((s.t === 'dengar' || s.t === 'tanda') && !Suara.punya(`${s.id}-${s.har}`)) s = { ...s, bisu: 1 };   // belum ada suara: bunyinya ditulis latin
   const I2 = document.createElement('div'), K2 = document.createElement('div'); I2.className = 'isi muncul'; K2.className = 'kaki'; $('.isi').replaceWith(I2); $('.kaki').replaceWith(K2);   // wadah baru: tanda "sudah dijawab" tidak terbawa
   TUGAS[s.t]($('.isi'), $('.kaki'), s); M.t0 = Date.now();
 }
@@ -107,12 +112,11 @@ const TUGAS = {
   sapa(I, K) { I.innerHTML = `<div style="width:170px">${PIPO}</div><div class="balon" style="flex:none">${UCAP.cek}</div>`; bicara('cek'); tombol(K, 'Mulai', lanjut); },
 
   kenalan(I, K, { id }) {
-    const h = H[id]; I.innerHTML = `<div class="kotak"></div><h1>${h.nama}</h1><p>${h.hook}</p><div class="bentuk"></div>`;
-    const k = $('.kotak'); k.append(huruf(h.h, FATHA, besar(200), S.set.warna)); k.onclick = () => Suara.ucap(nadaH(id));
+    const h = H[id]; I.innerHTML = `<div class="kotak"></div><h1>${h.nama} <span class="lt2">dibaca ${latin(id, 'f')}</span></h1><p>${h.hook}</p><div class="bentuk"></div>`;
+    const k = $('.kotak'); k.append(huruf(h.h, FATHA, besar(176), S.set.warna)); k.onclick = () => Suara.ucap(nadaH(id));
     [['awal', 'depan'], ['tengah', 'tengah'], ['akhir', 'belakang']].forEach(([p, t]) => { if (!h.sambung && p !== 'akhir') return; const d = document.createElement('div'); d.append(huruf(bentuk(h, p), '', besar(78), S.set.warna)); d.append(t); $('.bentuk').append(d); });
     if (id === 'hamzah') $('.bentuk').remove();
-    const ada = Suara.punya(id + '-f'); if (!ada) { const q = document.createElement('p'); q.className = 'redup'; q.textContent = 'Minta Kakak membacakan huruf ini.'; I.append(q); }
-    bicara('kenalan', nadaH(id), ...(ada ? [] : ['mintaBaca', 1500]), 'hook_' + id, nadaH(id), 'titik_' + id); tombol(K, 'Lanjut', lanjut);
+    bicara('kenalan', nadaH(id), 'hook_' + id, nadaH(id), 'titik_' + id); tombol(K, 'Lanjut', lanjut);
   },
 
   tulis(I, K, { id }) {
@@ -144,9 +148,9 @@ const TUGAS = {
 
   dengar(I, K, s) {
     const h = H[s.id], n = s.n || 3, ops = acak([s.id, ...pengecoh(s.id, n - 1)]), k = kHuruf(s.id, s.har); let salah = false;
-    I.innerHTML = `<p>Mana hurufnya?</p><button class="putar" aria-label="Dengar">${IKON.suara}</button><div class="pilihan"></div><div class="beda"></div>`;
-    const bunyi = () => { const b = $('.putar'); b.classList.add('main'); return Suara.ucap([nadaH(s.id, s.har)]).then(() => b.classList.remove('main')); }; $('.putar').onclick = bunyi; M.ucap = bunyi;
-    if (M.dengarTahu) bunyi(); else { M.dengarTahu = 1; bicara('dengarPilih', nadaH(s.id, s.har)); M.ucap = bunyi; }
+    I.innerHTML = `${s.bisu ? `<p class="kt">Cari huruf ini.</p><div class="lat">${latin(s.id, s.har)}</div><p class="redup">huruf ${h.nama}</p>` : `<p>Mana hurufnya?</p><button class="putar" aria-label="Dengar">${IKON.suara}</button>`}<div class="pilihan"></div><div class="beda"></div>`;
+    const bunyi = () => { const b = $('.putar'); if (!b) return Suara.ucap('cariH'); b.classList.add('main'); return Suara.ucap([nadaH(s.id, s.har)]).then(() => b.classList.remove('main')); }; if (!s.bisu) $('.putar').onclick = bunyi; M.ucap = bunyi;
+    if (M.dengarTahu || s.bisu) bunyi(); else { M.dengarTahu = 1; bicara('dengarPilih', nadaH(s.id, s.har)); M.ucap = bunyi; }
     ops.forEach(id => {
       const b = document.createElement('button'); b.className = 'ops'; b.dataset.id = id; b.setAttribute('aria-label', 'Pilihan huruf'); b.append(huruf(H[id].h, HAR[s.har], lebarOps(), tintu(k))); $('.pilihan').append(b);
       b.onclick = () => {
@@ -180,8 +184,8 @@ const TUGAS = {
     bicara(t, nadaH(id, tanda)); tombol(K, 'Lanjut', lanjut);
   },
   tanda(I, K, s) {
-    const k = kHuruf(s.id, s.har); let salah = false; I.innerHTML = `<p>Mana yang bunyinya sama?</p><button class="putar" aria-label="Dengar">${IKON.suara}</button><div class="pilihan"></div><p class="redup" id="ktr"></p>`;
-    const bunyi = () => Suara.ucap([nadaH(s.id, s.har)]); $('.putar').onclick = bunyi; bicara('pilihTanda', nadaH(s.id, s.har)); M.ucap = bunyi;
+    const k = kHuruf(s.id, s.har); let salah = false; I.innerHTML = `${s.bisu ? `<p class="kt">Mana yang dibaca ini?</p><div class="lat">${latin(s.id, s.har)}</div>` : `<p>Mana yang bunyinya sama?</p><button class="putar" aria-label="Dengar">${IKON.suara}</button>`}<div class="pilihan"></div><p class="redup" id="ktr"></p>`;
+    const bunyi = () => Suara.ucap(s.bisu ? 'cariH' : [nadaH(s.id, s.har)]); if (!s.bisu) $('.putar').onclick = bunyi; if (s.bisu) bunyi(); else bicara('pilihTanda', nadaH(s.id, s.har)); M.ucap = bunyi;
     acak(['f', 'k', 'd']).forEach(x => {
       const b = document.createElement('button'); b.className = 'ops'; b.dataset.id = x; b.setAttribute('aria-label', 'Pilihan tanda'); b.append(huruf(H[s.id].h, HAR[x], lebarOps(), 0)); $('.pilihan').append(b);
       b.onclick = () => {
@@ -193,11 +197,12 @@ const TUGAS = {
   },
 
   kata(I, K, { w }) {
-    const p = pecah(w), n = nadaKata(w); I.innerHTML = `<p>${n ? 'Baca dulu. Lalu tekan hurufnya.' : 'Baca pelan-pelan.'}</p><div class="ar kataB">${w}</div><div class="suku"></div>`; if (S.set.besar) $('.kataB').style.fontSize = '100px';
+    const p = pecah(w), n = nadaKata(w); I.innerHTML = `<p class="kt">${n ? 'Baca dulu. Lalu tekan hurufnya.' : 'Baca pelan-pelan dari kanan.'}</p><div class="ar kataB">${w}</div><div class="suku"></div>`; if (S.set.besar) $('.kataB').style.fontSize = '100px';
     const main = i => $$('.suku button').forEach((b, j) => b.classList.toggle('main', j === i));
-    p.forEach((x, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', H[x.id].nama); const kiri = byChar[x.c] && H[x.id].sambung && x.c !== 'أ' && i < p.length - 1, kanan = i > 0 && H[p[i - 1].id].sambung && x.c !== 'ء'; b.append(huruf((kanan ? ZWJ : '') + x.c + (kiri ? ZWJ : ''), HAR[x.har], besar(60), tintu(kHuruf(x.id)))); b.onclick = async () => { main(i); await Suara.ucap(nadaH(x.id, x.har)); main(-1); }; $('.suku').append(b); });
+    p.forEach((x, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', H[x.id].nama); const kiri = byChar[x.c] && H[x.id].sambung && x.c !== 'أ' && i < p.length - 1, kanan = i > 0 && H[p[i - 1].id].sambung && x.c !== 'ء'; b.append(huruf((kanan ? ZWJ : '') + x.c + (kiri ? ZWJ : ''), HAR[x.har], besar(60), tintu(kHuruf(x.id)))); b.onclick = async () => { main(i); if (!n) b.dataset.l = latin(x.id, x.har); else { await Suara.ucap(nadaH(x.id, x.har)); main(-1); } }; $('.suku').append(b); });
     bicara(n ? 'bacaDulu' : 'bacaPelan');
     if (n) tombol(K, IKON.suara + 'Dengar semua', () => { let i = 0; Suara.ucap(n, x => { main(x && n.length > 1 ? i++ : -1); }); }, 0, 'dgr');
+    else { const b = tombol(K, 'Cek bacaanku', () => { b.innerHTML = `<b style="font-size:24px">${bacaLatin(w)[0]}</b>`; }, 0, 'cekb'); }
     tombol(K, 'Lanjut', lanjut);
   },
 
@@ -205,17 +210,13 @@ const TUGAS = {
 
   bareng(I, K, { w, ids, cek }) {
     const n = nadaKata(w); I.innerHTML = `<h2>Baca Bareng</h2><div class="kotak" style="padding:0 30px;min-width:70%"><div class="ar kataB">${w}</div></div><p>Baca keras-keras ke Kakak, Ayah, atau Ibu.</p>`; bicara('bareng');
-    if (n) { const b = tombol(I, IKON.suara + 'Dengar contoh', () => Suara.ucap(n), 0, 'dgr'); b.classList.remove('w'); }
+    if (n) { const b = tombol(I, IKON.suara + 'Dengar contoh', () => Suara.ucap(n), 0, 'dgr'); b.classList.remove('w'); } else { const b = tombol(I, 'Lihat bacaannya', () => { b.textContent = bacaLatin(w)[0]; }, 0, 'cekb'); b.classList.remove('w'); }
     const beri = (v) => { if (cek) { if (v !== 2) M.cek.salah++; return lanjut(); } if (v === 2) { ids.forEach(k => { catat(k, true, 0); item(k).br++; }); M.benar++; Simpan.simpan(); Suara.ucap(puji()).then(() => 0); return nanti(900); } if (v === 1) ids.forEach(k => { const t = item(k); t.n++; t.due = hari(); }); Simpan.simpan(); lanjut(); };
     K.innerHTML = '<p class="redup" style="text-align:center">Yang mendengarkan, pilih:</p>'; const d = document.createElement('div'); d.className = 'baris'; K.append(d);
     tombol(d, 'Hampir', () => sekali(K, () => beri(1)), 0, 'hampir'); tombol(d, 'Sudah benar', () => sekali(K, () => beri(2)), 1, 'benar'); tombol(K, cek ? 'Belum bisa' : 'Lagi sendiri, nanti saja', () => sekali(K, () => cek ? beri(0) : lanjut()), 0, 'nanti').classList.add('redup');
   },
 
-  jurus(I, K, { jalur, ui, k }) {
-    const u = MTK[jalur].units[ui]; I.innerHTML = `<h1>${u.judul}</h1><p style="font-size:20px">${u.jurus}</p>${u.tipe ? '' : `<div class="soal kecil">${tampil(k)}</div>${bantu(k)}`}<div class="petunjuk">${u.tipe === 'susun' ? 'Kita kerjakan satu langkah, satu langkah.' : aman(petunjuk(k))}</div>`;
-    bicara('jurusBaru', 'jurus_' + u.id); tombol(K, 'Coba', lanjut);
-  },
-  hitung(I, K, s) { return s.k[0] === 's' ? bersusun(I, K, s) : hitungBiasa(I, K, s); },
+  hitung(I, K, s) { return s.k[0] === 's' ? bersusun(I, K, s) : /^(kpk|fpb)/.test(s.k) && !kenal(s.k) ? TUGAS.chip(I, K, s) : hitungBiasa(I, K, s); },
 };
 
 function perbandingan(el, benar, salah, har) {
@@ -224,8 +225,7 @@ function perbandingan(el, benar, salah, har) {
 }
 
 /* ---- matematika ---- */
-const tampil = k => { const m = /^(kpk|fpb)(\d+),(\d+)$/.exec(k); return m ? `${m[1].toUpperCase()} ${m[2]} dan ${m[3]}` : k.replace('x', ' × ').replace(/[+:]/, ' $& ').replace('-', ' − '); };
-const ucapSoal = k => { let m = /^(kpk|fpb)(\d+),(\d+)$/.exec(k); if (m) return [m[1], 'n' + m[2], 'n' + m[3]]; m = /^(\d+)([+\-x:])(\d+)$/.exec(k); return ['n' + m[1], { '+': 'tambahW', '-': 'kurangW', x: 'kaliW', ':': 'bagiW' }[m[2]], 'n' + m[3], 'berapa']; };
+const ucapSoal = k => { if (!/^(\d|kpk|fpb)/.test(k)) return ['t:' + (biasa(k) ? tampil(k) + ' ?' : tampil(k))]; let m = /^(kpk|fpb)(\d+),(\d+)$/.exec(k); if (m) return [m[1], 'n' + m[2], 'n' + m[3]]; m = /^(\d+)([+\-x:])(\d+)$/.exec(k); return ['n' + m[1], { '+': 'tambahW', '-': 'kurangW', x: 'kaliW', ':': 'bagiW' }[m[2]], 'n' + m[3], 'berapa']; };
 function papan(K, isian, kirim) {
   let v = ''; const el = document.createElement('div'); el.className = 'num'; el.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('') + `<button data-n="x" aria-label="Hapus">${IKON.hapus}</button><button data-n="0">0</button><button data-n="ok" class="ok" aria-label="Kirim">${IKON.ok}</button>`;
   const tulis = () => { isian().textContent = v; };
@@ -235,32 +235,23 @@ function papan(K, isian, kirim) {
 addEventListener('keydown', e => { if (!$('.num')) return; if (/^\d$/.test(e.key)) papan.tekan(e.key); else if (e.key === 'Backspace') papan.tekan('x'); else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') papan.tekan('ok'); });
 
 function hitungBiasa(I, K, s) {
-  const k = s.k, r = jawab(k); let salah = 0, dibantu = false;
-  I.innerHTML = `<div class="soal${/^[kf]p/.test(k) ? ' kecil' : ''}"><span>${tampil(k)}</span><span>=</span><span class="isian"></span></div><div id="bt" style="width:100%;display:grid;place-items:center;gap:8px"></div>`;
-  const bantuan = () => { dibantu = true; $('#bt').innerHTML = bantu(k) + `<div class="petunjuk">${aman(petunjuk(k))}</div>`; };
-  if (!s.cek) { const b = tombol($('#bt'), IKON.lampu + 'Bantu aku', bantuan, 0, 'bantu'); b.classList.remove('w'); }
+  const k = s.k, r = jawab(k), kf = /^[kf]p/.test(k);
+  I.innerHTML = `${s.makhluk ? MAKHLUK(false) : ''}<div class="soal${/^\d|^r/.test(k) ? '' : ' kecil'}"><span>${tampil(k)}</span><span>=</span><span class="isian"></span></div><div id="bt"></div>`;
+  /* bantuan bukan jawaban: soalnya dipecah menurut jurusnya */
+  const pecahkan = teks => { K.innerHTML = ''; Suara.diam(); if (kf) TUGAS.chip(I, K, { k, bantu: 1 }); else TUGAS.langkah(I, K, { k, bantu: 1, makhluk: s.makhluk }); if (teks) Suara.ucap(teks); };
+  if (!s.cek) { const b = tombol($('#bt', I), IKON.lampu + 'Pakai jurus', () => { const t = item(k); t.n++; t.b = Math.max(1, t.b); t.due = hari(); Simpan.simpan(); ulangNanti(s); pecahkan(); }, 0, 'bantu'); b.classList.remove('w'); }
   bicara(...ucapSoal(k));
   const el = papan(K, () => $('.isian', I), j => {
-    if (j === r) {
-      el.dataset.mati = 1; const i = $('.isian'); i.textContent = r; i.classList.add('ya');
-      if (!salah && !dibantu) { catat(k, true, Date.now() - M.t0); M.benar++; } else if (!salah) { const t = item(k); t.n++; t.b = Math.max(1, t.b); t.due = hari(); Simpan.simpan(); }
-      Suara.ucap(puji()); return nanti(s.cek ? 700 : 1200);
-    }
-    if (s.cek) { M.cek.salah++; el.dataset.mati = 1; Suara.ucap('nanti'); return nanti(1700); }
-    salah++; $('.isian').textContent = ''; bantuan(); if (salah === 1) { catat(k, false, 0); ulangNanti(s); Suara.ucap('cobaHitung'); }
-    else { $('.isian').textContent = r; $('.isian').classList.add('ya'); el.dataset.mati = 1; Suara.ucap(['nanti', ...(r <= 100 ? ['n' + r] : [])]); K.innerHTML = ''; tombol(K, 'Lanjut', lanjut); }
+    el.dataset.mati = 1; if (j === r) { const i = $('.isian', I); i.textContent = r; i.classList.add('ya'); if (s.makhluk) $('.makhluk', I).outerHTML = MAKHLUK(true); catat(k, true, Date.now() - M.t0); M.benar++; Suara.ucap(s.makhluk ? 'jinak' : puji()); return nanti(s.cek ? 700 : 1200); }
+    if (s.cek) { M.cek.salah++; Suara.ucap('nanti'); return nanti(1700); }
+    catat(k, false, 0); ulangNanti(s); pecahkan('pakaiJurus');
   });
 }
 
 function bersusun(I, K, s) {
-  const [a, b] = s.k.match(/\d+/g).map(Number), L = susun(a, b), dg = String(a).split(''), q = []; let n = 0, salah = 0, salahKini = 0;
+  const [a, b] = s.k.match(/\d+/g).map(Number), L = susun(a, b), q = []; let n = 0, salah = 0, salahKini = 0;
   I.innerHTML = '<div id="ss"></div><div class="petunjuk" id="kt"></div>';
-  const gb = () => {
-    const kol = dg.length, sel = (x, i, c = '') => `<td class="${c}">${x}</td>`; const baris = (v, akhir, c = '') => { const t = String(v).padStart(akhir + 1, ' '); return `<tr><td></td>${dg.map((_, i) => sel(i <= akhir && t[i] !== ' ' ? t[i] : '', i, i <= akhir && i > akhir - String(v).length ? c : '')).join('')}</tr>`; };
-    let h = `<tr><td></td>${dg.map((_, i) => { const x = L.findIndex(y => y.i === i); return sel(x >= 0 && x < n ? q[x] : x === n ? '<span class="isian2">?</span>' : '', i, x === n ? 'aktif' : ''); }).join('')}</tr><tr><td class="kr">${b}</td>${dg.map((d, i) => sel(d, i, 'bg')).join('')}</tr>`;
-    for (let i = 0; i < n; i++) { h += baris(L[i].kali, L[i].i, 'gr'); const l = L[i + 1]; h += l ? baris(l.cur, l.i) : baris(L[i].sisa, L[i].i); }
-    $('#ss').innerHTML = `<table class="susun">${h}</table>`; $('#kt').textContent = n < L.length ? `${L[n].cur} dibagi ${b}, dapat berapa?` : `${a} : ${b} = ${a / b}`;
-  };
+  const gb = () => { $('#ss').innerHTML = gambarKerja(s.k, n); $('#kt').textContent = n < L.length ? `${L[n].cur} dibagi ${b}, dapat berapa?` : `${a} : ${b} = ${a / b}`; };
   gb(); bicara('bagiBerapa');
   const el = papan(K, () => $('.isian2', I) || document.createElement('i'), j => {
     if (j !== L[n].q) { salah++; salahKini++; gb(); const c = L[n].cur; $('#kt').textContent = salahKini > 1 ? `${b} × ${L[n].q} = ${L[n].kali}. Jadi tulis ${L[n].q}.` : `Cari ${b} × berapa yang paling dekat dengan ${c}, tapi tidak lebih.`; if (salah === 1) { catat(s.k, false, 0); ulangNanti(s); } if (salahKini === 1) Suara.ucap('cobaHitung'); return; }

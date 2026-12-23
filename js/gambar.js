@@ -3,6 +3,7 @@
 const svg = (vb, isi, x = '') => `<svg viewBox="${vb}" ${x} aria-hidden="true">${isi}</svg>`;
 const garis = d => svg('0 0 24 24', `<g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</g>`);
 const IKON = {
+  buku: garis('<path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/>'),
   tutup: garis('<path d="M6 6l12 12M18 6L6 18"/>'), kembali: garis('<path d="M15 5l-7 7 7 7"/>'), lanjut: garis('<path d="M9 5l7 7-7 7"/>'),
   suara: garis('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/>'),
   ok: garis('<path d="M5 12.5l4.5 4.5L19 7.5"/>'), hapus: garis('<path d="M9 6h11v12H9l-6-6zM12.5 10l4 4M16.5 10l-4 4"/>'),
