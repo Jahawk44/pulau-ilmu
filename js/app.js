@@ -44,23 +44,23 @@ LAYAR.angka = () => {
   [['tambah', '8+5', 'c1'], ['kali', '7×8', 'c2'], ['bagi', '56:7', 'c3']].forEach(([j, g, c]) => {
     const u = MTK[j].units, n = u.filter(unitSelesai).length; const b = document.createElement('button'); b.className = 'kartu ' + c; b.id = j;
     b.innerHTML = `<span class="g" style="font-size:22px">${g}</span><span><b>${MTK[j].nama}</b><span>${n} dari ${u.length} selesai</span></span>`;
-    b.onclick = () => S.cek[j] ? ke('jalan', j) : ke('main', { cek: j }); $('.jalan').append(b);
+    b.onclick = () => ke('jalan', j); $('.jalan').append(b);
   });
   $('#k').onclick = () => history.back();
 };
 LAYAR.jalan = jalur => {
   const D = daftar(jalur), i0 = unitKini(jalur);
-  APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h1>${jalur === 'ngaji' ? 'Pulau Ngaji' : MTK[jalur].nama}</h1></div><div class="alat"></div><div class="jalan"></div>`;
+  APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h1>${jalur === 'ngaji' ? 'Pulau Ngaji' : MTK[jalur].nama}</h1></div>${jalur === 'ngaji' ? '' : `<button class="kartu c1" id="mulai"><span class="g">${IKON.lampu}</span><span><b>${S.jurus[D[i0].id] ? 'Latihan' : 'Belajar jurus'}</b><span>${D[i0].judul}</span></span></button>`}<div class="alat"></div><div class="jalan"></div>`; if ($('#mulai')) $('#mulai').onclick = () => ke('satu', { jalur, ui: i0 });
   const al = (ic, t, f, id) => { const b = buat('button', '', ic + `<span>${t}</span>`); b.id = id; b.onclick = f; $('.alat').append(b); }, mode = m => () => ke('main', { jalur, mode: m }), nk = jalur === 'ngaji' ? Object.keys(S.item).filter(k => k.startsWith('h_') && kenal(k)).length : soalJalur(jalur).length;
-  al(IKON.lampu, jalur === 'ngaji' ? 'Buku Huruf' : 'Buku Jurus', () => ke('buku', jalur), 'abuku'); if (jalur === 'ngaji') al(IKON.buku, 'Baca Surah', () => ke('surahs'), 'asurah'); else al(svg('0 0 80 64', JAJANAN.donat), 'Kantin', mode('kantin'), 'akantin');
+  al(IKON.lampu, jalur === 'ngaji' ? 'Buku Huruf' : 'Buku Jurus', () => ke('buku', jalur), 'abuku'); if (jalur === 'ngaji') al(IKON.buku, 'Baca Surah', () => ke('surahs'), 'asurah'); else al(svg('0 0 80 64', JAJANAN.donat), 'Kantin', nk >= 3 ? mode('kantin') : () => pesan('Belajar satu jurus dulu, ya.'), 'akantin');
   al(IKON.ulang, 'Ulangan', nk >= 6 ? mode('campur') : () => pesan('Belajar dulu beberapa, ya.'), 'acampur'); if (jalur !== 'ngaji' && bandel(jalur).length) al(MAKHLUK(false), 'Bandel', mode('bandel'), 'abandel');
   D.forEach((u, i) => {
     const g = (MTK[jalur]?.grup || { n1: 'Kenal huruf', n14: 'Tanda i dan u', n16: 'Tanda lainnya' })[u.id]; if (g) $('.jalan').append(buat('h2', 'grp', g));
     const b = document.createElement('button'), buka = terbuka(jalur, i), beres = unitSelesai(u); b.className = 'unit' + (i === i0 ? ' kini' : beres ? ' beres' : buka ? '' : ' tutup');
     b.innerHTML = `<span class="no">${beres ? IKON.ok : buka ? i + 1 : IKON.kunci}</span><span style="flex:1"><b>${u.judul}</b>${u.huruf ? `<span class="ar">${u.huruf.map(h => H[h].h + FATHA).join(' ')}</span>` : u.tanda ? `<span class="ar">${'بنر'.split('').map(x => x + HAR[u.tanda]).join(' ')}</span>` : u.kata ? `<span class="ar">${u.kata[0]}</span>` : `<span class="jk">${u.jurus}</span>`}</span>${i === i0 ? IKON.lanjut.replace('<svg', '<svg width="28"') : ''}`;
-    b.onclick = () => buka ? ke('main', { jalur, ui: i }) : pesan('Selesaikan yang sebelumnya dulu, ya.'); $('.jalan').append(b);
+    b.onclick = () => buka ? jalur === 'ngaji' ? ke('main', { jalur, ui: i }) : ke('satu', { jalur, ui: i }) : pesan('Selesaikan yang sebelumnya dulu, ya.'); $('.jalan').append(b);
   });
-  $('#k').onclick = () => history.back(); if (i0 > 3) $$('.unit')[i0].scrollIntoView({ block: 'center' });
+  $('#k').onclick = () => history.back(); if (i0 > 3 && jalur === 'ngaji') $$('.unit')[i0].scrollIntoView({ block: 'center' });
 };
 
 /* ================= SESI ================= */
@@ -109,7 +109,7 @@ function tamat() {
 
 /* ---- tugas ---- */
 const TUGAS = {
-  sapa(I, K) { I.innerHTML = `<div style="width:170px">${PIPO}</div><div class="balon" style="flex:none">${UCAP.cek}</div>`; bicara('cek'); tombol(K, 'Mulai', lanjut); },
+  sapa(I, K) { I.innerHTML = `<div style="width:170px">${PIPO}</div><div class="balon" style="flex:none">${UCAP.cek}</div>`; bicara('cek'); tombol(K, 'Belajar dari awal', () => { const j = M.a.cek; S.cek[j] = 1; Simpan.simpan(); ke('main', { jalur: j, ui: 0 }, true); }, 1, 'awal'); tombol(K, 'Aku sudah bisa sebagian', lanjut, 0); },
 
   kenalan(I, K, { id }) {
     const h = H[id]; I.innerHTML = `<div class="kotak"></div><h1>${h.nama} <span class="lt2">dibaca ${latin(id, 'f')}</span></h1><p>${h.hook}</p><div class="bentuk"></div>`;
@@ -235,8 +235,8 @@ function papan(K, isian, kirim) {
 addEventListener('keydown', e => { if (!$('.num')) return; if (/^\d$/.test(e.key)) papan.tekan(e.key); else if (e.key === 'Backspace') papan.tekan('x'); else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') papan.tekan('ok'); });
 
 function hitungBiasa(I, K, s) {
-  const k = s.k, r = jawab(k), kf = /^[kf]p/.test(k);
-  I.innerHTML = `${s.makhluk ? MAKHLUK(false) : ''}<div class="soal${/^\d|^r/.test(k) ? '' : ' kecil'}"><span>${tampil(k)}</span><span>=</span><span class="isian"></span></div><div id="bt"></div>`;
+  const k = s.k, r = jawab(k), kf = /^[kf]p/.test(k), jrs = Object.values(MTK).flatMap(p => p.units).find(u => u.soal.includes(k))?.jurus;   // jurusnya tetap terlihat sampai soalnya lancar
+  I.innerHTML = `${s.makhluk ? MAKHLUK(false) : ''}<div class="soal${/^\d|^r/.test(k) ? '' : ' kecil'}"><span>${tampil(k)}</span><span>=</span><span class="isian"></span></div>${!s.cek && (S.item[k]?.b || 0) < 2 && jrs ? `<p class="ing">${jrs}</p>` : ''}<div id="bt"></div>`;
   /* bantuan bukan jawaban: soalnya dipecah menurut jurusnya */
   const pecahkan = teks => { K.innerHTML = ''; Suara.diam(); if (kf) TUGAS.chip(I, K, { k, bantu: 1 }); else TUGAS.langkah(I, K, { k, bantu: 1, makhluk: s.makhluk }); if (teks) Suara.ucap(teks); };
   if (!s.cek) { const b = tombol($('#bt', I), IKON.lampu + 'Pakai jurus', () => { const t = item(k); t.n++; t.b = Math.max(1, t.b); t.due = hari(); Simpan.simpan(); ulangNanti(s); pecahkan(); }, 0, 'bantu'); b.classList.remove('w'); }
@@ -305,5 +305,5 @@ addEventListener('contextmenu', e => { if (e.target.closest('canvas,button')) e.
 (async () => {
   Simpan.muat(); await Promise.all([document.fonts.load('80px Naskh', 'بَ'), document.fonts.load('600 20px Lexend', 'A'), Suara.siap]).catch(() => { });
   ke('beranda', null, true); if (navigator.storage?.persist) navigator.storage.persist().catch(() => { });
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') { const lama = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (lama && kini.nama === 'beranda') location.reload(); }); navigator.serviceWorker.register('sw.js').catch(() => { }); }
 })();

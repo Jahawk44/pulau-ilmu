@@ -115,6 +115,7 @@ MTK.bagi.nama = 'Pembagian, KPK, FPB';
 /* kelompok judul di layar jalan */
 MTK.tambah.grup = { p01: 'Tambah', m1: 'Kurang' }; MTK.kali.grup = { x10: 'Jurus gampang', x9: 'Jurus jari', x3: 'Lima belas yang terakhir' }; MTK.bagi.grup = { d10: 'Jurus bagi', dk: 'Keluarga', ds: 'Bersisa dan bersusun', fk: 'Faktor dan kelipatan' };
 
+/* (contoh & rangkuman ditambahkan di bawah, setelah uraian) */
 /* ---- membaca kunci soal ---- */
 const biasa = k => { const m = /^r?(\d+)([+\-x:])(\d+)$/.exec(k); return m && { a: +m[1], op: m[2], b: +m[3], r: hasil(k.replace(/^r/, '')) }; };
 const angka2 = k => k.match(/\d+/g).map(Number);
@@ -186,6 +187,15 @@ function uraian(k) {
   return null;
 }
 
+/* pelajaran = lihat Pipo dulu -> sentuh bersama -> giliranmu -> rangkuman */
+const NO_CONTOH = { x3: 4, x4: 3, x5: 5, x6: 0, x7: 0, x9: 5, x8: 2, d2: 3 };
+Object.values(MTK).forEach(p => p.units.forEach(u => {
+  const b = u.soal.filter(biasa);
+  if (!u.khusus && b.length && u.id !== 'xb') u.ajar.unshift(L_(`Lihat Pipo dulu. ${u.jurus}`, { t: 'contoh', k: b[Math.min(NO_CONTOH[u.id] ?? 2, b.length - 1)] }));
+  u.ajar.push(L_(`Ini jurusnya. ${u.jurus}`, { t: 'rekap', j: u.jurus, l: b.slice(-3) }));
+}));
+const fase = v => v.t === 'tanya' || v.t === 'pil' ? 'Giliranmu' : v.t === 'rekap' ? 'Ingat jurusnya' : ['nol', 'copot', 'dobel', 'belah', 'garis', 'putar', 'urut', 'tanda'].includes(v.t) || v.ketuk || v.pindah || v.ambil ? 'Ayo bersama' : 'Lihat dulu';
+
 /* baris untuk KPK (kelipatan) dan FPB (faktor) */
 const barisChip = (j, a, b) => j === 'kpk' ? [a, b].map(x => range(1, kpk(a, b) / x + 1).map(i => i * x)) : [a, b].map(x => range(1, x).filter(i => x % i === 0));
 
@@ -247,6 +257,6 @@ function bacaLatin(w) {                         // [benar, salah, salah]
 /* ---- teks yang diucapkan: nama berkas = sandi teks ---- */
 const sandi = t => { let h = 5381; for (const c of t) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const ucapan = t => t.replace(/Rp(\d+)\.000/g, '$1 ribu rupiah').replace(/×/g, ' kali ').replace(/−/g, ' kurang ').replace(/(\d) : (\d)/g, '$1 dibagi $2').replace(/\+/g, ' tambah ').replace(/=/g, ' sama dengan ').replace(/\?/g, '?').replace(/KPK/g, 'ka pe ka').replace(/FPB/g, 'ef pe be').replace(/cm/g, 'senti').replace(/\s+/g, ' ').trim();
-const semuaTeks = () => [...Object.values(MTK).flatMap(p => p.units.flatMap(u => [...u.ajar.map(s => s.say), u.jurus])), ...Object.values(AJAR_N).flat().map(s => s.say), ...CERITA.map(c => c.x)].filter((x, i, a) => a.indexOf(x) === i);
+const semuaTeks = () => [...Object.values(MTK).flatMap(p => p.units.flatMap(u => [...u.ajar.map(s => s.say), u.jurus])), ...Object.values(AJAR_N).flat().map(s => s.say), ...CERITA.map(c => c.x), ...Object.values(MTK).flatMap(p => p.units.flatMap(u => u.soal.flatMap(k => (uraian(k)?.l || []).map(x => x.q))))].filter((x, i, a) => a.indexOf(x) === i);
 
-if (typeof module !== 'undefined') module.exports = { MTK, CERITA, biasa, angka2, prima, tampil, jawab, bentukSoal, uraian, barisChip, petaKali, kantin, AJAR_N, latin, LATIN, bacaLatin, sandi, ucapan, semuaTeks, faktorTerkecil };
+if (typeof module !== 'undefined') module.exports = { MTK, CERITA, biasa, angka2, prima, tampil, jawab, bentukSoal, uraian, fase, barisChip, petaKali, kantin, AJAR_N, latin, LATIN, bacaLatin, sandi, ucapan, semuaTeks, faktorTerkecil };

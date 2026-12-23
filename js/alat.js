@@ -2,7 +2,8 @@
 'use strict';
 const buat = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
 const tbl = (teks, f, cls = '') => { const b = buat('button', 'tbl ' + cls, teks); b.onclick = f; return b; };
-const kosongBaris = '<i class="lubang">?</i>';
+/* satu langkah jurus yang sudah terjawab: "8 × 10 = 80", "Dobel 7 → 14" */
+const barisJadi = x => /berapa =/.test(x.q) ? x.q.replace('berapa', `<b>${x.a}</b>`).replace(/[?].*$|, dekat.*$/, '') : `${x.q.replace(/\?$/, '')} ${/^[\d\s×+−:]+$|^(Sisa|Hasil|Pinjam)/.test(x.q) ? '=' : '→'} <b>${x.a}</b>`;
 
 /* tabel bersusun, porogapit, pohon: n = jumlah langkah yang sudah selesai */
 function gambarKerja(k, n) {
@@ -33,6 +34,13 @@ function gambarJari(lipat, fokus) {
 const gambarKel = v => { const h = v.op === '+' ? v.a + v.b : v.a * v.b; return svg('0 0 220 124', `<path d="M110 30L50 94M110 30L170 94" stroke="#E8DAC2" stroke-width="5"/><g font-size="26" font-weight="600" text-anchor="middle" fill="#3D3846"><circle cx="110" cy="30" r="28" fill="#F3D4A9"/><text x="110" y="39">${h}</text><circle cx="50" cy="94" r="26" fill="#B4CDAF"/><text x="50" y="103">${v.tutup === 'a' ? '?' : v.a}</text><circle cx="170" cy="94" r="26" fill="#B0D0CC"/><text x="170" y="103">${v.tutup === 'b' ? '?' : v.b}</text></g><text x="110" y="102" font-size="22" text-anchor="middle" fill="#645D6E">${v.op === '+' ? '+' : '×'}</text>`, 'class="gambar" style="max-width:250px"'); };
 
 const ALAT = {
+  /* Pipo mengerjakan satu soal; tiap ketukan memperlihatkan satu langkah */
+  contoh(v, ok) {
+    const U = uraian(v.k), e = buat('div', 'tengah', `<div class="soal kecil">${tampil(v.k)}</div><div class="jr0"></div><div class="lk ct"></div><div class="eqs"></div>`); let n = 0;
+    const gb = () => { if (U.jari) $('.jr0', e).innerHTML = gambarJari(n ? U.jari : 0, n === 1 ? 'kiri' : n === 2 ? 'kanan' : ''); }; gb();
+    const b = tbl('Lihat caranya', () => { const x = U.l[n]; if (!x) return; n++; gb(); $('.lk', e).append(buat('div', 'sdh muncul', `<i>${n}</i><span>${barisJadi(x)}</span>`)); Suara.ucap(['t:' + x.q, UCAP['n' + x.a] ? 'n' + x.a : 't:' + x.a]); b.textContent = 'Lalu?'; if (n === U.l.length) { b.remove(); $('.eqs', e).innerHTML = `<div>${tampil(v.k)} = ${jawab(v.k)}</div>`; ok(); } }, 'u'); e.append(b); return e;
+  },
+  rekap(v, ok) { ok(); return buat('div', 'tengah', `<div class="jrs">${IKON.lampu}<b>${v.j}</b></div>${v.l.length ? `<div class="eqs kecil">${v.l.map(k => `<div>${tampil(k)} = ${jawab(k)}</div>`).join('')}</div>` : ''}`); },
   eq(v, ok) { ok(); return buat('div', 'eqs', v.l.map((x, i) => `<div style="animation-delay:${i * .45}s">${x}</div>`).join('')); },
   dots(v, ok) { ok(); const e = buat('div', 'tengah', gambarTitik(v.r, v.c, v.bagi)); if (v.cap) e.append(buat('div', 'eqs', `<div>${v.cap}</div>`)); return e; },
   putar(v, ok) {

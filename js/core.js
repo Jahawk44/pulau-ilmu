@@ -42,7 +42,8 @@ const status = k => !kenal(k) ? 0 : emas(k) ? 3 : lancar(k) ? 2 : 1;
 /* ---- kunci item ---- */
 const kHuruf = (id, har = 'f') => `h_${id}_${har}`;
 const kunciUnit = u => u.soal || (u.huruf ? u.huruf.map(h => kHuruf(h)) : u.tanda ? HURUF.map(h => kHuruf(h.id, u.tanda)) : u.kata.map(w => 'w_' + w));
-const unitSelesai = u => { const k = kunciUnit(u); return k.filter(x => kenal(x) && S.item[x].b >= 1).length >= Math.ceil(k.length * (u.tanda ? .5 : .8)); };
+const perluJurus = u => !!u.soal && !S.jurus[u.id];      // matematika: jurusnya wajib diajarkan dulu, walau soalnya sudah bisa
+const unitSelesai = u => { if (perluJurus(u)) return false; const k = kunciUnit(u); return k.filter(x => kenal(x) && S.item[x].b >= 1).length >= Math.ceil(k.length * (u.tanda ? .5 : .8)); };
 const daftar = jalur => jalur === 'ngaji' ? NGAJI : MTK[jalur].units;
 const terbuka = (jalur, i) => i === 0 || !!S.buka[daftar(jalur)[i].id] || unitSelesai(daftar(jalur)[i - 1]);
 const unitKini = jalur => { const d = daftar(jalur); const i = d.findIndex((u, i) => terbuka(jalur, i) && !unitSelesai(u)); return i < 0 ? d.length - 1 : i; };
@@ -102,9 +103,9 @@ function soalJurus(jalur, k) {
 const empatSoal = ks => beda(ks.filter(biasa), jawab).slice(0, 4);
 function sesiMtk(jalur, ui) {
   const u = MTK[jalur].units[ui], semua = MTK[jalur].units.flatMap(x => x.soal), L = [];
-  jatuhTempo(k => semua.includes(k) && !u.soal.includes(k)).slice(0, u.khusus ? 2 : 3).forEach(k => L.push(tugasSoal(k)));
   const baru = u.soal.filter(k => !kenal(k)).slice(0, u.baru || (u.khusus ? 2 : 3)), lama = acak(u.soal.filter(kenal)).sort((a, b) => S.item[a].b - S.item[b].b || S.item[a].due - S.item[b].due);
-  if (!S.jurus[u.id]) L.push({ t: 'pelajaran', id: u.id }); else L.push({ t: 'ingat', id: u.id, jalur, k: baru[0] || u.soal[0] });
+  if (!S.jurus[u.id]) L.push({ t: 'pelajaran', id: u.id }); else L.push({ t: 'ingat', id: u.id, jalur, k: baru[2] || baru[0] || u.soal[Math.min(2, u.soal.length - 1)] });
+  const ulang = jatuhTempo(k => semua.includes(k) && !u.soal.includes(k)).slice(0, u.khusus ? 2 : 3).map(k => tugasSoal(k));   // ulangan lama di akhir, bukan sebelum belajar
   if (u.khusus) { baru.forEach(k => L.push(tugasSoal(k))); lama.slice(0, baru.length ? 2 : 4).forEach(k => L.push(tugasSoal(k))); }
   else {
     const antri = lama.slice(0, baru.length ? 3 : 6);
@@ -114,6 +115,7 @@ function sesiMtk(jalur, ui) {
     if (j) L.push(j); if (e.length === 4) L.push({ t: 'pasangkan', s: e }); if (biasa(pk[pk.length - 1])) L.push({ t: 'pancing', k: pk[pk.length - 1] });
     acak(baru).slice(0, 2).forEach(k => L.push(tugasSoal(k)));
   }
+  L.push(...ulang);
   if (jalur === 'kali' && (baru.length || !S.jurus[u.id])) L.push({ t: 'peta', id: u.id });
   return L;
 }
@@ -136,8 +138,7 @@ function sesiKantin(jalur) {
 /* ---- cek awal: berhenti begitu sudah kelihatan batasnya ---- */
 function soalCek(jalur) {
   if (jalur === 'ngaji') return NGAJI.filter(u => u.huruf).map((u, i) => ({ ui: i, soal: acak(u.huruf).slice(0, 2).map(id => ({ t: 'dengar', id, har: 'f', n: 3, cek: 1 })) }));
-  const n = MTK[jalur].units.findIndex(u => u.khusus);
-  return MTK[jalur].units.slice(0, n < 0 ? 99 : n).map((u, i) => ({ ui: i, soal: acak(u.soal).slice(0, 2).map(k => ({ t: 'hitung', k, cek: 1 })) }));
+  return [];                                     // matematika tidak dites dulu: langsung belajar
 }
 function hasilCek(jalur, ui, lulus) {          // unit yang lulus dianggap dikenal, tetap diulang besok
   if (!lulus) return;

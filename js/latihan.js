@@ -18,7 +18,7 @@ Object.assign(TUGAS, {
   pelajaran(I, K, { id }) {
     const u = unitId(id), A = u.ajar; let n = 0;
     const tampilkan = () => {
-      const s = A[n]; Suara.diam(); I.innerHTML = `<h2>${u.judul}</h2><div class="ttk">${A.map((_, i) => `<i class="${i <= n ? 'ok' : ''}"></i>`).join('')}</div><p class="kt">${s.say}</p><div class="pgg muncul"></div>`; K.innerHTML = ''; bicaraT(s.say);
+      const s = A[n]; Suara.diam(); I.innerHTML = `<h2>${u.judul}</h2><span class="fase f${fase(s.vis)[0]}">${fase(s.vis)}</span><div class="ttk">${A.map((_, i) => `<i class="${i <= n ? 'ok' : ''}"></i>`).join('')}</div><p class="kt">${s.say}</p><div class="pgg muncul"></div>`; K.innerHTML = ''; bicaraT(s.say);
       const maju = () => { if (n < A.length - 1) { n++; tampilkan(); } else { S.jurus[id] = S.jurus[id] || hari(); Simpan.simpan(); lanjut(); } };
       if (s.vis.t === 'tanya') {
         const [kiri, kanan] = s.vis.q.includes('?') ? s.vis.q.split('?') : [s.vis.q, '']; $('.pgg', I).innerHTML = `${s.vis.a >= 0 && s.vis.q.startsWith('9 ×') && id === 'x9' ? gambarJari(s.vis.a / 9) : ''}<div class="soal kecil"><span>${kiri}</span><span class="isian"></span>${kanan ? `<span>${kanan}</span>` : ''}</div><p class="cb redup"></p>`;
@@ -30,15 +30,15 @@ Object.assign(TUGAS, {
   },
   /* pengingat singkat kalau jurusnya sudah pernah dipelajari */
   ingat(I, K, { id, k }) {
-    const u = unitId(id), U = k && biasa(k) ? uraian(k) : null; I.innerHTML = `<h2>Ingat jurusnya</h2><h1>${u.judul}</h1><p class="kt">${u.jurus}</p>${U ? `<div class="eqs"><div>${tampil(k)}</div>${U.l.map(x => `<div class="kc">${x.q.replace(/\?$/, '')}${/=/.test(x.q) ? '' : ' → ' + x.a}</div>`).join('')}</div>` : ''}`; bicaraT(u.jurus);
+    const u = unitId(id), U = k && biasa(k) ? uraian(k) : null; I.innerHTML = `<h2>Ingat jurusnya</h2><h1>${u.judul}</h1><p class="kt">${u.jurus}</p>${U ? `<div class="eqs"><div>${tampil(k)}</div>${U.l.map(x => `<div class="kc">${barisJadi(x)}</div>`).join('')}</div>` : ''}`; bicaraT(u.jurus);
     tombol(K, 'Ingat! Lanjut', lanjut); tombol(K, 'Lihat pelajarannya lagi', () => { M.L[M.i] = { t: 'pelajaran', id }; M.i--; lanjut(); }, 0, 'lihat');
   },
   /* satu soal dikerjakan selangkah demi selangkah memakai jurusnya. latih: hanya latihan; bantu: lanjutan dari soal yang salah */
   langkah(I, K, s) {
     const k = s.k, U = uraian(k); let n = 0, salah = 0; const t0 = Date.now();
     const gb = () => {
-      const x = U.l[n]; I.innerHTML = `${s.makhluk ? MAKHLUK(n >= U.l.length) : ''}<div class="soal kecil"><span>${tampil(k)}</span></div>${U.jari ? gambarJari(U.jari, n === 0 ? 'kiri' : n === 1 ? 'kanan' : '') : U.kerja ? gambarKerja(k, n) : ''}<div class="lk">${U.l.slice(0, n).map(y => `<div class="sdh">${IKON.ok}${y.q.replace(/\?$/, '')} <b>${y.a}</b></div>`).join('')}${x ? `<div class="skr"><span>${x.q}</span><span class="isian"></span></div>` : ''}</div>${x ? '<p class="cb redup"></p>' : `<div class="eqs"><div>${U.akhir || `${tampil(k)} = ${jawab(k)}`}</div></div>`}`; K.innerHTML = '';
-      if (x) { bicaraT(x.q.replace(/^Dari /, 'dari ')); tanyaAngka(I, K, () => $('.isian', I), x.a, w => { salah += w ? 1 : 0; setTimeout(() => { if (I.isConnected) { n++; gb(); } }, w > 1 ? 1500 : 650); }); return; }
+      const x = U.l[n]; I.innerHTML = `${s.makhluk ? MAKHLUK(n >= U.l.length) : ''}<div class="soal kecil"><span>${tampil(k)}</span></div>${U.jari ? gambarJari(U.jari, n === 0 ? 'kiri' : n === 1 ? 'kanan' : '') : U.kerja ? gambarKerja(k, n) : ''}<div class="lk">${U.l.slice(0, n).map(y => `<div class="sdh">${IKON.ok}<span>${barisJadi(y)}</span></div>`).join('')}${x ? `<div class="skr"><span>${x.q}</span><span class="isian"></span></div>` : ''}</div>${x ? '<p class="cb redup"></p>' : `<div class="eqs"><div>${U.akhir || `${tampil(k)} = ${jawab(k)}`}</div></div>`}`; K.innerHTML = '';
+      if (x) { bicaraT(x.q); tanyaAngka(I, K, () => $('.isian', I), x.a, w => { salah += w ? 1 : 0; setTimeout(() => { if (I.isConnected) { n++; gb(); } }, w > 1 ? 1500 : 650); }); return; }
       if (!s.latih && !s.bantu) { catat(k, !salah, Date.now() - t0); if (salah) ulangNanti(s); else M.benar++; } Suara.ucap(s.makhluk ? 'jinak' : puji()); tombol(K, 'Lanjut', lanjut);
     }; gb();
   },
@@ -112,6 +112,13 @@ function hurufTanpaTitik(teks, css) {
 }
 
 /* ================= LAYAR TAMBAHAN ================= */
+/* satu jurus: belajar dulu, baru latihan */
+LAYAR.satu = ({ jalur, ui }) => {
+  const u = MTK[jalur].units[ui], tahu = !!S.jurus[u.id], c = u.ajar[0].vis.t === 'contoh' ? u.ajar[0].vis.k : '';
+  APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h2>${u.judul}</h2></div><div class="isi"><div style="width:96px">${PIPO}</div><p class="kt">${tahu ? 'Kamu sudah belajar jurus ini. Sekarang latihan!' : 'Ada jurus rahasianya. Belajar dulu, yuk!'}</p>${tahu ? `<div class="jrs">${IKON.lampu}<b>${u.jurus}</b></div>` : c ? `<div class="soal">${tampil(c)} = ?</div>` : ''}</div><div class="kaki"></div>`;
+  $('#k').onclick = () => history.back(); const K = $('.kaki'), bl = () => ke('main', { jalur, buku: { t: 'pelajaran', id: u.id } }), lt = () => ke('main', { jalur, ui });
+  if (tahu) { tombol(K, 'Latihan', lt, 1, 'latih'); tombol(K, IKON.lampu + 'Belajar jurusnya lagi', bl, 0, 'belajar'); } else tombol(K, IKON.lampu + 'Belajar jurusnya', bl, 1, 'belajar');
+};
 LAYAR.buku = jalur => {
   APP.innerHTML = `<div class="bar">${ikon('kembali', 'Kembali', 'id="k"')}<h1>${jalur === 'ngaji' ? 'Buku Huruf' : 'Buku Jurus'}</h1></div><p class="redup">${jalur === 'ngaji' ? 'Ketuk huruf untuk melihat kartunya.' : 'Ketuk jurus untuk belajar lagi. Boleh kapan saja.'}</p><div class="${jalur === 'ngaji' ? 'grid4' : 'jalan'}"></div>`; $('#k').onclick = () => history.back();
   if (jalur === 'ngaji') { HURUF.forEach(h => { const b = buat('button', 'hk s' + status(kHuruf(h.id)), `<span class="ar">${h.h}</span><span>${h.nama}</span>`); b.onclick = () => ke('main', { jalur, buku: { t: 'kenalan', id: h.id } }); $('.grid4').append(b); }); return; }
