@@ -1,5 +1,5 @@
 /* Semua berkas disimpan saat pertama dibuka, supaya bisa main tanpa internet. VERSI diganti tools/terbit.sh */
-const VERSI = 'pulau-fa50ac1c0a', INTI = ['./', 'index.html', 'app.css', 'js/data.js', 'js/jurus.js', 'js/surah.js', 'js/core.js', 'js/gambar.js', 'js/suara.js', 'js/alat.js', 'js/app.js', 'js/latihan.js', 'fonts/lexend.woff2', 'fonts/scheherazade-400.woff2', 'manifest.webmanifest', 'ikon-192.png', 'berkas.json'];
+const VERSI = 'pulau-01dbb330d3', INTI = ['./', 'index.html', 'app.css', 'js/data.js', 'js/jurus.js', 'js/surah.js', 'js/core.js', 'js/gambar.js', 'js/suara.js', 'js/alat.js', 'js/app.js', 'js/latihan.js', 'fonts/lexend.woff2', 'fonts/scheherazade-400.woff2', 'manifest.webmanifest', 'ikon-192.png', 'berkas.json'];
 addEventListener('install', e => e.waitUntil((async () => { const c = await caches.open(VERSI); await c.addAll(INTI.map(u => new Request(u, { cache: 'reload' }))); skipWaiting(); })()));
 addEventListener('activate', e => e.waitUntil((async () => {
   const LAMA = ['pulau-0c3f2bad35', 'pulau-9948a18b0a']; let muat = false;   // versi yang belum bisa memuat ulang sendiri
